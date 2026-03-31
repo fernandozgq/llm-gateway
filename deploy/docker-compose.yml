@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # LLM Gateway
+  gateway:
+    build: ..
+    ports:
+      - "8080:8080"
+    environment:
+      - LLM_GATEWAY_HOST=0.0.0.0
+      - LLM_GATEWAY_PORT=8080
+      - LLM_GATEWAY_REDIS_URL=redis://redis:6379
+      - LLM_GATEWAY_BACKENDS=[{"name":"vllm-1","url":"http://vllm:8000","model":"qwen-7b","weight":"1"}]
+    depends_on:
+      - redis
+      - vllm
+    networks:
+      - llm-network
+
+  # vllm 推理服务
+  vllm:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8000:8000"
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN:-}
+    command: >
+      --model Qwen/Qwen-7B-Chat
+      --host 0.0.0.0
+      --port 8000
+    # 如果有 GPU，取消注释以下行
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    networks:
+      - llm-network
+
+  # Redis (限流用)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - llm-network
+
+  # Prometheus (监控)
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - llm-network
+
+  # Grafana (可视化)
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    networks:
+      - llm-network
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  llm-network:
+    driver: bridge

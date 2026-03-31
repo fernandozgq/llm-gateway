@@ -1,0 +1,39 @@
+# Core dependencies
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+httpx>=0.25.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# Async
+asyncio>=3.4.3
+aioredis>=2.0.0
+
+# Token Counting
+tiktoken>=0.5.0
+transformers>=4.35.0
+
+# Monitoring
+prometheus-client>=0.19.0
+prometheus-fastapi-instrumentator>=6.1.0
+
+# Circuit Breaker & Retry
+tenacity>=8.2.0
+
+# Logging
+structlog>=23.2.0
+python-json-logger>=2.0.0
+
+# Auth
+PyJWT>=2.8.0
+python-jose[cryptography]>=3.3.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+httpx>=0.25.0
+
+# Utilities
+pyyaml>=6.0.0
+click>=8.1.0
